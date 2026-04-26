@@ -218,6 +218,18 @@ Resposta:
 {"queued":["mastodon.social","fosstodon.org"]}
 ```
 
+Para carregar um arquivo newline-delimited com hosts ou URLs completas:
+
+```bash
+docker compose exec -T api python -m fedicrawler seed-file - < servers_list.txt
+```
+
+Dentro do container, tambem pode ser usado com um caminho de arquivo:
+
+```bash
+python -m fedicrawler seed-file /path/to/servers_list.txt
+```
+
 ### Stats
 
 ```bash
@@ -823,4 +835,3 @@ docker compose exec -T api pytest -q
 curl -fsS 'http://127.0.0.1:9200/_cat/indices/posts*?h=index,status,docs.count'
 curl -fsS http://127.0.0.1:8000/metrics
 ```
-

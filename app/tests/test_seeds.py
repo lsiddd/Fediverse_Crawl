@@ -1,10 +1,18 @@
+from fedicrawler import seeds
 from fedicrawler.api import main
 
 
 def test_normalize_seed_host_accepts_host_and_urls():
-    assert main._normalize_seed_host("example.test") == "example.test"
-    assert main._normalize_seed_host("https://example.test") == "example.test"
-    assert main._normalize_seed_host("https://example.test/users/alice") == "example.test"
+    assert seeds.normalize_seed_host("example.test") == "example.test"
+    assert seeds.normalize_seed_host("https://example.test") == "example.test"
+    assert seeds.normalize_seed_host("https://example.test/users/alice") == "example.test"
+
+
+def test_hosts_from_lines_skips_blanks_and_comments():
+    assert seeds.hosts_from_lines(["example.test\n", "\n", "# comment\n", "https://other.test/path\n"]) == [
+        "example.test",
+        "other.test",
+    ]
 
 
 def test_seed_endpoint_queues_normalized_hosts(monkeypatch):
@@ -12,12 +20,12 @@ def test_seed_endpoint_queues_normalized_hosts(monkeypatch):
     discovered = []
 
     monkeypatch.setattr(
-        main,
+        seeds,
         "schedule_url",
         lambda url, kind, depth=0, priority=0: scheduled.append((url, kind, depth, priority)),
     )
     monkeypatch.setattr(
-        main.discover_instance,
+        seeds.discover_instance,
         "apply_async",
         lambda args, queue: discovered.append((args, queue)),
     )

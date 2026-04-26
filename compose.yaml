@@ -32,6 +32,9 @@ services:
     restart: unless-stopped
 
   scheduler:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: celery -A fedicrawler.worker.celery_app beat --loglevel=INFO
     env_file:
@@ -50,6 +53,9 @@ services:
     restart: unless-stopped
 
   crawl_worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: >
       celery -A fedicrawler.worker.celery_app worker
@@ -75,6 +81,9 @@ services:
     restart: unless-stopped
 
   parse_worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: >
       celery -A fedicrawler.worker.celery_app worker
@@ -98,6 +107,9 @@ services:
     restart: unless-stopped
 
   index_worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: >
       celery -A fedicrawler.worker.celery_app worker
@@ -123,6 +135,9 @@ services:
     restart: unless-stopped
 
   media_worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: >
       celery -A fedicrawler.worker.celery_app worker
@@ -310,6 +325,9 @@ services:
       - media
 
   flower:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
     image: fediverse-crawler-app:local
     command: >
       celery -A fedicrawler.worker.celery_app flower

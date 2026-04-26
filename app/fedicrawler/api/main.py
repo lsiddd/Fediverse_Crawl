@@ -1,7 +1,6 @@
 import logging
 import time
 from contextlib import asynccontextmanager
-from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from kombu import Connection
@@ -13,7 +12,7 @@ from sqlalchemy import func, text
 from fedicrawler.config import settings
 from fedicrawler.db.engine import SessionLocal
 from fedicrawler.db.models import Actor, CrawlFrontier, Post, RawObject
-from fedicrawler.worker.tasks import discover_instance, schedule_url
+from fedicrawler.seeds import queue_seed_hosts
 
 logger = logging.getLogger(__name__)
 
@@ -183,31 +182,9 @@ class SeedRequest(BaseModel):
     hosts: list[str]
 
 
-def _normalize_seed_host(value: str) -> str | None:
-    raw = value.strip()
-    if not raw:
-        return None
-    parsed = urlparse(raw if "://" in raw else f"//{raw}")
-    host = parsed.netloc.lower().strip()
-    return host or None
-
-
 @app.post("/seeds")
 def seed(req: SeedRequest):
-    queued: list[str] = []
-
-    for raw_host in req.hosts:
-        host = _normalize_seed_host(raw_host)
-        if not host:
-            continue
-
-        nodeinfo_url = f"https://{host}/.well-known/nodeinfo"
-        schedule_url(nodeinfo_url, "nodeinfo", depth=0, priority=100)
-        discover_instance.apply_async(args=[host], queue="crawl.default")
-
-        queued.append(host)
-
-    return {"queued": queued}
+    return {"queued": queue_seed_hosts(req.hosts)}
 
 
 # ── actor lookup ─────────────────────────────────────────────────────────────
