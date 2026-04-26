@@ -27,7 +27,7 @@ def _as_list(v: Any) -> list[Any]:
 
 def _is_ap_url(url: str) -> bool:
     """Heuristic: skip media files, only follow AP-likely URLs."""
-    low = url.lower()
+    low = urlparse(url).path.lower()
     skip_exts = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".webm", ".mp3", ".ogg", ".pdf")
     return not any(low.endswith(ext) for ext in skip_exts)
 

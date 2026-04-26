@@ -1,6 +1,8 @@
 import hashlib
 import logging
 import random
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import urlparse
 
@@ -58,6 +60,29 @@ def _mark_requested(host: str) -> None:
 def retry_delay_seconds() -> int:
     interval_ms = int(60_000 / settings.crawler_max_per_host_per_minute)
     return max(1, (interval_ms // 1000) + 1)
+
+
+def _parse_retry_after_seconds(value: str | None, now: datetime | None = None) -> int:
+    if not value:
+        return 60
+
+    value = value.strip()
+    try:
+        return max(1, int(value))
+    except ValueError:
+        pass
+
+    try:
+        retry_at = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return 60
+
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return max(1, int((retry_at - current).total_seconds()))
 
 
 def _dedup_key(url: str) -> str:
@@ -120,10 +145,7 @@ def fetch_json(
         if response.status_code == 429:
             logger.warning("429 from %s", host)
             retry_after = response.headers.get("retry-after")
-            try:
-                delay = int(retry_after) if retry_after else 60
-            except ValueError:
-                delay = 60
+            delay = _parse_retry_after_seconds(retry_after)
             raise RateLimited(delay)
 
         response.raise_for_status()

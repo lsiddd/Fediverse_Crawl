@@ -95,6 +95,10 @@ def _language(data: dict[str, Any]) -> str | None:
     return None
 
 
+def _visibility_allowed(vis: str) -> bool:
+    return vis == "public" or (vis == "unlisted" and settings.crawler_allow_unlisted)
+
+
 def _enqueue(
     db,
     url: str,
@@ -334,7 +338,7 @@ def parse_raw(self, raw_object_id: int, depth: int = 0) -> None:
 
     if kind == "object":
         vis = visibility.classify(data)
-        if vis in {"public", "unlisted"}:
+        if _visibility_allowed(vis):
             _handle_post(data, raw_object_id, vis, depth)
         else:
             _discard_raw(raw_object_id)
@@ -444,15 +448,19 @@ def _handle_activity(data: dict[str, Any], raw_object_id: int, depth: int) -> No
         _handle_actor(obj, raw_object_id, depth)
         return
 
+    activity_vis = visibility.classify(data)
+    if activity_vis != "non_public" and not _visibility_allowed(activity_vis):
+        _discard_raw(raw_object_id)
+        return
+
     if activity_type == "Announce":
         target = _first_url(obj)
-        vis = visibility.classify(data)
         if isinstance(obj, dict):
             target = target or obj.get("id")
             obj_vis = visibility.classify(obj)
-            if obj_vis in {"public", "unlisted"}:
+            if _visibility_allowed(obj_vis):
                 _handle_post(obj, raw_object_id, obj_vis, depth)
-        if activity_id and isinstance(target, str) and vis in {"public", "unlisted"}:
+        if activity_id and isinstance(target, str) and _visibility_allowed(activity_vis):
             with SessionLocal() as db:
                 _insert_edge(db, activity_id, target, "announce")
                 db.commit()
@@ -464,7 +472,7 @@ def _handle_activity(data: dict[str, Any], raw_object_id: int, depth: int) -> No
         vis = visibility.classify(obj)
         if vis == "non_public":
             vis = visibility.classify(data)
-        if vis in {"public", "unlisted"}:
+        if _visibility_allowed(vis):
             _handle_post(obj, raw_object_id, vis, depth)
         else:
             _discard_raw(raw_object_id)
@@ -710,7 +718,15 @@ def _maybe_handle_nodeinfo(data: dict[str, Any], canonical_url: str = "") -> Non
                 raw_json=data,
             ).on_conflict_do_update(
                 index_elements=["host"],
-                set_={"last_seen": _now(), "software_name": software.get("name")},
+                set_={
+                    "software_name": software.get("name"),
+                    "software_version": software.get("version"),
+                    "open_registrations": data.get("openRegistrations"),
+                    "total_users": users.get("total"),
+                    "local_posts": usage.get("localPosts"),
+                    "last_seen": _now(),
+                    "raw_json": data,
+                },
             )
             db.execute(stmt)
             db.commit()

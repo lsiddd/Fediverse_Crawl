@@ -1,6 +1,7 @@
 import logging
 import time
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from kombu import Connection
@@ -182,12 +183,21 @@ class SeedRequest(BaseModel):
     hosts: list[str]
 
 
+def _normalize_seed_host(value: str) -> str | None:
+    raw = value.strip()
+    if not raw:
+        return None
+    parsed = urlparse(raw if "://" in raw else f"//{raw}")
+    host = parsed.netloc.lower().strip()
+    return host or None
+
+
 @app.post("/seeds")
 def seed(req: SeedRequest):
     queued: list[str] = []
 
     for raw_host in req.hosts:
-        host = raw_host.strip().removeprefix("https://").removeprefix("http://").strip("/")
+        host = _normalize_seed_host(raw_host)
         if not host:
             continue
 
