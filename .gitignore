@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging/build outputs
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Local environment files
+.env.local
+.env.*.local
+
+# Logs and runtime files
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# Celery
+celerybeat-schedule
+celerybeat-schedule.*
+app/celerybeat-schedule
+app/celerybeat-schedule.*
+
+# Docker / Compose local overrides
+compose.override.yaml
+docker-compose.override.yml
+
+# Database and service local data dumps
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+data/
+tmp/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Tooling
+.codex/
+.claude/
+.codex
+.env
